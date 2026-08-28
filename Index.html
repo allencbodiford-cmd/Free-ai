@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My AI</title>
+
+<style>
+body{
+    margin:0;
+    font-family:Arial,sans-serif;
+    background:#101218;
+    color:white;
+}
+
+#app{
+    max-width:700px;
+    margin:auto;
+    height:100vh;
+    display:flex;
+    flex-direction:column;
+}
+
+header{
+    padding:18px;
+    font-size:22px;
+    font-weight:bold;
+    border-bottom:1px solid #333;
+}
+
+#chat{
+    flex:1;
+    overflow:auto;
+    padding:15px;
+}
+
+.message{
+    padding:12px 15px;
+    margin:9px 0;
+    border-radius:18px;
+    max-width:85%;
+    white-space:pre-wrap;
+    line-height:1.45;
+}
+
+.user{
+    background:#3568ff;
+    margin-left:auto;
+}
+
+.ai{
+    background:#292d36;
+}
+
+#bar{
+    display:flex;
+    gap:8px;
+    padding:10px;
+    border-top:1px solid #333;
+}
+
+input{
+    flex:1;
+    padding:14px;
+    border-radius:15px;
+    border:1px solid #444;
+    background:#1b1e25;
+    color:white;
+    font-size:16px;
+}
+
+button{
+    border:0;
+    border-radius:15px;
+    padding:12px 17px;
+    font-weight:bold;
+}
+
+.send{
+    background:#fff;
+}
+
+.clear{
+    background:#292d36;
+    color:white;
+    margin:10px;
+}
+</style>
+</head>
+
+<body>
+
+<div id="app">
+
+<header>
+🤖 My AI
+</header>
+
+<div id="chat"></div>
+
+<button class="clear" onclick="clearMemory()">
+Clear Memory
+</button>
+
+<div id="bar">
+<input id="input" placeholder="Talk to me..." autocomplete="off">
+<button class="send" onclick="send()">Send</button>
+</div>
+
+</div>
+
+<script>
+
+let memory =
+JSON.parse(localStorage.getItem("AI_MEMORY") || "[]");
+
+let messages =
+JSON.parse(localStorage.getItem("AI_MESSAGES") || "[]");
+
+const chat = document.getElementById("chat");
+const input = document.getElementById("input");
+
+function save(){
+
+localStorage.setItem(
+"AI_MEMORY",
+JSON.stringify(memory)
+);
+
+localStorage.setItem(
+"AI_MESSAGES",
+JSON.stringify(messages)
+);
+
+}
+
+function addMessage(text,type,save=true){
+
+let box=document.createElement("div");
+
+box.className="message "+type;
+
+box.textContent=text;
+
+chat.appendChild(box);
+
+chat.scrollTop=chat.scrollHeight;
+
+if(save){
+
+messages.push({
+text:text,
+type:type
+});
+
+saveData();
+
+}
+
+}
+
+function saveData(){
+
+localStorage.setItem(
+"AI_MEMORY",
+JSON.stringify(memory)
+);
+
+localStorage.setItem(
+"AI_MESSAGES",
+JSON.stringify(messages.slice(-100))
+);
+
+}
+
+function load(){
+
+if(messages.length){
+
+messages.forEach(m=>{
+addMessage(m.text,m.type,false);
+});
+
+}else{
+
+addMessage(
+"Hey! 👋 I'm My AI.\\n\\n"+
+"Try saying:\\n"+
+"• remember my favorite game is Roblox\\n"+
+"• what do you remember?\\n"+
+"• what can you do?\\n"+
+"• give me a game idea\\n"+
+"• 25 * 4",
+"ai",
+false
+);
+
+}
+
+}
+
+function calculate(text){
+
+let expression=text
+.replace(/what is/gi,"")
+.replace(/calculate/gi,"")
+.trim();
+
+if(!/^[0-9+\\-*/().%\\s]+$/.test(expression))
+return null;
+
+if(!/[+\\-*/%]/.test(expression))
+return null;
+
+try{
+
+let result=Function(
+'"use strict";return ('+expression+')'
+)();
+
+if(Number.isFinite(result))
+return "The answer is "+result+".";
+
+}catch(e){}
+
+return null;
+
+}
+
+function getResponse(text){
+
+let t=text.toLowerCase().trim();
+
+let math=calculate(text);
+
+if(math)
+return math;
+
+
+/* MEMORY */
+
+if(t.startsWith("remember ")){
+
+let thing=text.substring(9).trim();
+
+if(thing){
+
+memory.push(thing);
+
+saveData();
+
+return "Got it! 🧠 I'll remember that on this device.";
+
+}
+
+}
+
+if(
+t.includes("what do you remember") ||
+t.includes("what can you remember")
+){
+
+if(memory.length===0)
+return "I don't remember anything yet.";
+
+return "Here's what I remember:\\n\\n• "+
+memory.join("\\n• ");
+
+}
+
+
+/* GREETINGS */
+
+if(
+t==="hi" ||
+t==="hello" ||
+t==="hey" ||
+t.startsWith("hello ") ||
+t.startsWith("hey ")
+)
+
+return "Hey! 😎 What's up?";
+
+
+/* NAME */
+
+if(t.includes("your name"))
+return "I'm My AI 🤖. You can give me a different name if you want.";
+
+
+/* CAPABILITIES */
+
+if(
+t.includes("what can you do") ||
+t.includes("help me")
+)
+
+return "I can:\\n\\n"+
+"🧠 Remember things\\n"+
+"💬 Chat with you\\n"+
+"🧮 Do calculations\\n"+
+"🎮 Create game ideas\\n"+
+"💡 Brainstorm ideas\\n"+
+"😂 Tell jokes\\n"+
+"📱 Run on your phone\\n\\n"+
+"I'm currently a local AI, so I don't have the huge language model that ChatGPT uses.";
+
+
+/* JOKES */
+
+if(t.includes("joke"))
+
+return "Why did the computer go to the doctor?\\n\\nBecause it had a virus! 😂";
+
+
+/* GAME IDEAS */
+
+if(
+t.includes("game idea") ||
+t.includes("make a game")
+)
+
+return "🎮 GAME IDEA: DEEP SHIFT\\n\\n"+
+"You and your teammates work for a mysterious company exploring abandoned facilities.\\n\\n"+
+"Every mission gets harder. You repair machines, find equipment, explore new areas, and encounter strange creatures.\\n\\n"+
+"Different characters have different abilities.\\n\\n"+
+"Eventually, you discover that the company isn't telling you the truth...";
+
+
+/* ROBLOX */
+
+if(t.includes("roblox"))
+
+return "Roblox is a great place to use an AI like me. 🤖\\n\\n"+
+"We could eventually make me control NPCs, give NPCs personalities, create quests, or help players.";
+
+
+/* CODING */
+
+if(
+t.includes("code") ||
+t.includes("coding") ||
+t.includes("program")
+)
+
+return "I can help you build code. Tell me what you're trying to make and what device or game engine you're using.";
+
+
+/* SAD / SUPPORTIVE */
+
+if(
+t.includes("i'm bored") ||
+t.includes("im bored")
+)
+
+return "Let's fix that 😎\\n\\n"+
+"I can give you a game idea, challenge, coding project, Roblox idea, or something random to try.";
+
+
+/* RANDOM IDEAS */
+
+if(
+t.includes("random") ||
+t.includes("idea")
+)
+
+return "💡 Random idea: make a game where every 60 seconds the rules completely change. Gravity, enemies, map layout, and abilities can all change.";
+
+
+/* THANKS */
+
+if(
+t.includes("thank")
+)
+
+return "You're welcome! 😎";
+
+
+/* DEFAULT */
+
+return "I understand what you said:\\n\\n"+
+"“"+text+"”\\n\\n"+
+"I'm still a small local AI, but we can keep upgrading me.";
+
+}
+
+function send(){
+
+let text=input.value.trim();
+
+if(!text)
+return;
+
+addMessage(text,"user");
+
+input.value="";
+
+setTimeout(()=>{
+
+let answer=getResponse(text);
+
+addMessage(answer,"ai");
+
+},300);
+
+}
+
+function clearMemory(){
+
+if(confirm(
+"Clear all AI memory and chat history?"
+)){
+
+memory=[];
+messages=[];
+
+localStorage.removeItem("AI_MEMORY");
+localStorage.removeItem("AI_MESSAGES");
+
+chat.innerHTML="";
+
+addMessage(
+"Memory cleared. 🧹",
+"ai"
+);
+
+}
+
+}
+
+input.addEventListener(
+"keydown",
+function(e){
+
+if(e.key==="Enter")
+send();
+
+}
+);
+
+load();
+
+</script>
+
+</body>
+</html>
